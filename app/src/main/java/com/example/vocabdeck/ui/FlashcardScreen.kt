@@ -25,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,13 +50,7 @@ fun FlashcardScreen(
 ) {
     var index by remember(words) { mutableIntStateOf(0) }
     var revealed by remember(words) { mutableStateOf(false) }
-
     val availableLanguages = listOf("English", "Hindi", "Marathi")
-
-    /*val availableLanguages = remember(words) {
-        words.map { it.language }.distinct()
-    }*/
-    
     var selectedLanguage by remember(words) {
         mutableStateOf(availableLanguages.firstOrNull().orEmpty())
     }
@@ -132,10 +126,7 @@ fun FlashcardScreen(
                         textAlign = TextAlign.Center
                     )
                 } else {
-                    Text(
-                        card.word,
-                        style = MaterialTheme.typography.headlineMedium
-                    )
+                    Text(card.word, style = MaterialTheme.typography.headlineMedium)
                     SpeakWordButton(card.word, selectedLanguage)
                     Text(
                         "Tap card to flip",
@@ -153,14 +144,11 @@ fun FlashcardScreen(
             ) {
                 Button(
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LearningRed
-                    ),
+                    colors = ButtonDefaults.buttonColors(containerColor = LearningRed),
                     onClick = {
                         onSaveProgress(
                             card.copy(
-                                dueAtMillis = System.currentTimeMillis() +
-                                    10 * 60 * 1000L,
+                                dueAtMillis = System.currentTimeMillis() + 10 * 60 * 1000L,
                                 intervalDays = 0,
                                 reviewCount = card.reviewCount + 1
                             )
@@ -174,15 +162,10 @@ fun FlashcardScreen(
 
                 Button(
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = GotItGreen
-                    ),
+                    colors = ButtonDefaults.buttonColors(containerColor = GotItGreen),
                     onClick = {
-                        val days = if (card.intervalDays < 1) {
-                            1
-                        } else {
-                            (card.intervalDays * 2).coerceAtMost(365)
-                        }
+                        val days = if (card.intervalDays < 1) 1
+                        else (card.intervalDays * 2).coerceAtMost(365)
 
                         onSaveProgress(
                             card.copy(
@@ -202,9 +185,7 @@ fun FlashcardScreen(
         } else {
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ReviewIndigo
-                ),
+                colors = ButtonDefaults.buttonColors(containerColor = ReviewIndigo),
                 onClick = { revealed = true }
             ) {
                 Text("Flip card")
@@ -233,10 +214,7 @@ private fun ReaderLanguageDropdown(
                 .menuAnchor()
                 .fillMaxWidth()
         ) {
-            Text(
-                text = "Reader language: " +
-                    (selectedLanguage.ifBlank { "Choose language" })
-            )
+            Text("Reader language: ${selectedLanguage.ifBlank { "Choose language" }}")
             ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
         }
 
@@ -259,7 +237,10 @@ private fun ReaderLanguageDropdown(
 
 @Composable
 private fun TextButtonStop(onExit: () -> Unit) {
-    OutlinedButton(onClick = onExit) {
+    OutlinedButton(
+        onClick = onExit,
+        modifier = Modifier.padding(top = 8.dp)
+    ) {
         Text("Stop review")
     }
 }
