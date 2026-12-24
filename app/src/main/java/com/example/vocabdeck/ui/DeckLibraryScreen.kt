@@ -49,18 +49,30 @@ fun DeckLibraryScreen(
             }) { Text("Create deck") }
             OutlinedButton(onClick = onImport) { Text("Import list") }
         }
-        LazyColumn {
-            items(decks, key = { it.id }) { deck ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Button(onClick = { onSelectDeck(deck) }) { Text(deck.name) }
-                    TextButton(onClick = {
-                        editing = deck
-                        name = deck.name
-                    }) { Text("Rename") }
-                    TextButton(onClick = { deleting = deck }) { Text("Delete") }
+
+        if (decks.isEmpty()) {
+            Text(
+                text = "No decks yet. Create a deck or import a list to get started.",
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        } else {
+            LazyColumn {
+                items(decks, key = { it.id }) { deck ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Button(onClick = { onSelectDeck(deck) }) {
+                            Text(deck.name)
+                        }
+                        TextButton(onClick = {
+                            editing = deck
+                            name = deck.name
+                        }) { Text("Rename") }
+                        TextButton(onClick = { deleting = deck }) {
+                            Text("Delete")
+                        }
+                    }
                 }
             }
         }
@@ -80,20 +92,27 @@ fun DeckLibraryScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val cleanName = name.trim()
-                    if (cleanName.isNotEmpty()) scope.launch {
-                        if (target == null) dao.insertDeck(DeckEntity(name = cleanName))
-                        else dao.updateDeck(target.copy(name = cleanName))
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        val cleanName = name.trim()
+                        scope.launch {
+                            if (target == null) {
+                                dao.insertDeck(DeckEntity(name = cleanName))
+                            } else {
+                                dao.updateDeck(target.copy(name = cleanName))
+                            }
+                        }
+                        showCreate = false
+                        editing = null
                     }
-                    showCreate = false
-                    editing = null
-                }) { Text("Save") }
+                ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showCreate = false; editing = null }) {
-                    Text("Cancel")
-                }
+                TextButton(onClick = {
+                    showCreate = false
+                    editing = null
+                }) { Text("Cancel") }
             }
         )
     }
@@ -110,7 +129,9 @@ fun DeckLibraryScreen(
                 }) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text("Cancel") }
+                TextButton(onClick = { deleting = null }) {
+                    Text("Cancel")
+                }
             }
         )
     }
