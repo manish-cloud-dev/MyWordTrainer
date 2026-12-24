@@ -17,25 +17,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.vocabdeck.data.DeckEntity
 import com.example.vocabdeck.data.VocabDao
 import com.example.vocabdeck.data.WordEntity
+import com.example.vocabdeck.exporting.ExportDeckButton
 import kotlinx.coroutines.launch
 
 @Composable
 fun WordListScreen(
     deck: DeckEntity,
     dao: VocabDao,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onStartFlashcards: () -> Unit,
+    onStartQuiz: () -> Unit
 ) {
     val words by dao.observeWords(deck.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -52,6 +49,11 @@ fun WordListScreen(
             TextButton(onClick = onBack) { Text("Back") }
             Text(deck.name)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onStartFlashcards) { Text("Flashcards") }
+            Button(onClick = onStartQuiz) { Text("Quiz") }
+            ExportDeckButton(deck, dao)
+        }
         Button(onClick = {
             editing = null
             word = ""; definition = ""; example = ""; language = "English"
@@ -60,14 +62,16 @@ fun WordListScreen(
 
         LazyColumn {
             items(words, key = { it.id }) { item ->
-                Column(Modifier.fillMaxWidth().clickable {
-                    editing = item
-                    word = item.word
-                    definition = item.definition
-                    example = item.example
-                    language = item.language
-                    showEditor = true
-                }.padding(vertical = 10.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().clickable {
+                        editing = item
+                        word = item.word
+                        definition = item.definition
+                        example = item.example
+                        language = item.language
+                        showEditor = true
+                    }.padding(vertical = 10.dp)
+                ) {
                     Text(item.word)
                     Text("Definition: ${item.definition}")
                     Text("Example: ${item.example}")
@@ -92,10 +96,7 @@ fun WordListScreen(
                     OutlinedButton(onClick = { languageMenu = true }) {
                         Text("Language: $language")
                     }
-                    DropdownMenu(
-                        expanded = languageMenu,
-                        onDismissRequest = { languageMenu = false }
-                    ) {
+                    DropdownMenu(languageMenu, { languageMenu = false }) {
                         listOf("English", "Hindi", "Marathi").forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(option) },
@@ -121,14 +122,12 @@ fun WordListScreen(
                                     )
                                 )
                             } else {
-                                dao.updateWord(
-                                    old.copy(
-                                        word = word.trim(),
-                                        definition = definition.trim(),
-                                        example = example.trim(),
-                                        language = language
-                                    )
-                                )
+                                dao.updateWord(old.copy(
+                                    word = word.trim(),
+                                    definition = definition.trim(),
+                                    example = example.trim(),
+                                    language = language
+                                ))
                             }
                         }
                         showEditor = false
