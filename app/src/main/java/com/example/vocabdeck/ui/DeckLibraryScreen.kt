@@ -8,24 +8,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.vocabdeck.data.DeckEntity
 import com.example.vocabdeck.data.VocabDao
 import kotlinx.coroutines.launch
+
+private val LibraryIndigo = Color(0xFF202B7A)
 
 @Composable
 fun DeckLibraryScreen(
@@ -40,37 +41,75 @@ fun DeckLibraryScreen(
     var showCreate by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<DeckEntity?>(null) }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Vocabulary decks")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                name = ""
-                showCreate = true
-            }) { Text("Create deck") }
-            OutlinedButton(onClick = onImport) { Text("Import list") }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Word Study", color = LibraryIndigo)
         }
 
-        if (decks.isEmpty()) {
-            Text(
-                text = "No decks yet. Create a deck or import a list to get started.",
-                modifier = Modifier.padding(top = 16.dp)
-            )
-        } else {
-            LazyColumn {
-                items(decks, key = { it.id }) { deck ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Button(onClick = { onSelectDeck(deck) }) {
-                            Text(deck.name)
-                        }
-                        TextButton(onClick = {
-                            editing = deck
-                            name = deck.name
-                        }) { Text("Rename") }
-                        TextButton(onClick = { deleting = deck }) {
-                            Text("Delete")
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Select a study deck")
+            Button(
+                onClick = onImport,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LibraryIndigo)
+            ) { Text("Import a vocabulary list") }
+
+            OutlinedButton(
+                onClick = {
+                    name = ""
+                    showCreate = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Create a deck") }
+
+            if (decks.isEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFFF0EFF8)
+                    )
+                ) {
+                    Text(
+                        "Your library is empty. Create a deck or import a list to begin.",
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(decks, key = { it.id }) { deck ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Button(
+                                    onClick = { onSelectDeck(deck) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = LibraryIndigo
+                                    )
+                                ) { Text(deck.name) }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    TextButton(onClick = {
+                                        editing = deck
+                                        name = deck.name
+                                    }) { Text("Rename") }
+                                    TextButton(onClick = {
+                                        deleting = deck
+                                    }) { Text("Delete") }
+                                }
+                            }
                         }
                     }
                 }
@@ -109,10 +148,9 @@ fun DeckLibraryScreen(
                 ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showCreate = false
-                    editing = null
-                }) { Text("Cancel") }
+                TextButton(onClick = { showCreate = false; editing = null }) {
+                    Text("Cancel")
+                }
             }
         )
     }
@@ -129,9 +167,7 @@ fun DeckLibraryScreen(
                 }) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) {
-                    Text("Cancel")
-                }
+                TextButton(onClick = { deleting = null }) { Text("Cancel") }
             }
         )
     }
