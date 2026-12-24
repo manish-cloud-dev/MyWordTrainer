@@ -1,4 +1,4 @@
-package com.example.vocabulary.ui
+package com.example.vocabdeck.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.vocabulary.R
+import com.example.vocabdeck.R
 
 @Composable
-fun SplashScreen(
-    modifier: Modifier = Modifier
-) {
+fun SplashScreen(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
