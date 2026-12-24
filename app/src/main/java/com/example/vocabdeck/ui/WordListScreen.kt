@@ -45,23 +45,32 @@ fun WordListScreen(
     var languageMenu by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text(deck.name)
-        }
+        Text(deck.name, modifier = Modifier.padding(bottom = 8.dp))
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onStartFlashcards) { Text("Flashcards") }
             Button(onClick = onStartQuiz) { Text("Quiz") }
             ExportDeckButton(deck, dao)
         }
-        Button(onClick = {
-            editing = null
-            word = ""
-            definition = ""
-            example = ""
-            language = "English"
-            showEditor = true
-        }) { Text("Add word") }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(onClick = onBack) { Text("Back") }
+            Button(onClick = {
+                editing = null
+                word = ""
+                definition = ""
+                example = ""
+                language = "English"
+                showEditor = true
+            }) {
+                Text("Add word")
+            }
+        }
 
         if (words.isEmpty()) {
             Text("No words in this deck yet.", Modifier.padding(top = 12.dp))
@@ -69,14 +78,17 @@ fun WordListScreen(
             LazyColumn {
                 items(words, key = { it.id }) { item ->
                     Column(
-                        Modifier.fillMaxWidth().clickable {
-                            editing = item
-                            word = item.word
-                            definition = item.definition
-                            example = item.example
-                            language = item.language
-                            showEditor = true
-                        }.padding(vertical = 10.dp)
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                editing = item
+                                word = item.word
+                                definition = item.definition
+                                example = item.example
+                                language = item.language
+                                showEditor = true
+                            }
+                            .padding(vertical = 10.dp)
                     ) {
                         Text(item.word)
                         Text("Definition: ${item.definition}")
@@ -84,7 +96,9 @@ fun WordListScreen(
                         Text("Language: ${item.language}")
                         TextButton(onClick = {
                             scope.launch { dao.deleteWord(item) }
-                        }) { Text("Delete") }
+                        }) {
+                            Text("Delete")
+                        }
                     }
                 }
             }
@@ -99,11 +113,13 @@ fun WordListScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(word, { word = it }, label = { Text("Word") })
                     OutlinedTextField(
-                        definition, { definition = it },
+                        definition,
+                        { definition = it },
                         label = { Text("Definition") }
                     )
                     OutlinedTextField(
-                        example, { example = it },
+                        example,
+                        { example = it },
                         label = { Text("Example") }
                     )
                     OutlinedButton(onClick = { languageMenu = true }) {
@@ -153,7 +169,9 @@ fun WordListScreen(
                         }
                         showEditor = false
                     }
-                ) { Text("Save") }
+                ) {
+                    Text("Save")
+                }
             },
             dismissButton = {
                 TextButton(onClick = { showEditor = false }) {
