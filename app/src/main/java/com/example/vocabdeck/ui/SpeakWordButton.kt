@@ -20,12 +20,21 @@ fun SpeakWordButton(textToSpeak: String, language: String) {
     var ready by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
+    val (locale, voiceLabel) = when (language) {
+        "Hindi" -> Locale.forLanguageTag("hi-IN") to "Hindi · India"
+        "Marathi" -> Locale.forLanguageTag("mr-IN") to "Marathi · India"
+        else -> Locale.forLanguageTag("en-US") to "English · US"
+    }
+
     DisposableEffect(context) {
         val tts = TextToSpeech(context) { status ->
             ready = status == TextToSpeech.SUCCESS
-            if (!ready) message = "Text-to-speech could not be initialized."
+            if (!ready) {
+                message = "Text-to-speech could not be initialized."
+            }
         }
         engine = tts
+
         onDispose {
             tts.stop()
             tts.shutdown()
@@ -39,20 +48,29 @@ fun SpeakWordButton(textToSpeak: String, language: String) {
         if (!ready || tts == null) {
             message = "Text-to-speech is not ready. You can continue without audio."
         } else {
-            val locale = when (language) {
-                "Hindi" -> Locale.forLanguageTag("hi-IN")
-                "Marathi" -> Locale.forLanguageTag("mr-IN")
-                else -> Locale.forLanguageTag("en-IN")
-            }
-            if (tts.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) {
-                message = "A $language voice is unavailable. You can continue without audio."
+            val availability = tts.isLanguageAvailable(locale)
+            if (availability < TextToSpeech.LANG_COUNTRY_AVAILABLE) {
+                message =
+                    "The requested $voiceLabel voice is unavailable. " +
+                    "Install a compatible voice in your device's text-to-speech settings."
             } else {
-                tts.language = locale
-                tts.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "vocab-text")
+                val result = tts.setLanguage(locale)
+                if (result < TextToSpeech.LANG_AVAILABLE) {
+                    message =
+                        "The requested $voiceLabel voice is unavailable. " +
+                        "Install a compatible voice in your device's text-to-speech settings."
+                } else {
+                    tts.speak(
+                        textToSpeak,
+                        TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "vocab-text"
+                    )
+                }
             }
         }
     }) {
-        Text("Speak")
+        Text("Speak · $voiceLabel")
     }
 
     message?.let { explanation ->
@@ -61,7 +79,9 @@ fun SpeakWordButton(textToSpeak: String, language: String) {
             title = { Text("Audio unavailable") },
             text = { Text(explanation) },
             confirmButton = {
-                TextButton(onClick = { message = null }) { Text("Continue") }
+                TextButton(onClick = { message = null }) {
+                    Text("Continue")
+                }
             }
         )
     }
