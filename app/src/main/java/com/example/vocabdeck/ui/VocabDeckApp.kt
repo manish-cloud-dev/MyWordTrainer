@@ -26,6 +26,7 @@ fun VocabDeckApp() {
     val context = LocalContext.current
     val dao = remember { VocabDatabase.getInstance(context).vocabDao() }
     val scope = rememberCoroutineScope()
+
     var route by remember { mutableStateOf("splash") }
     var selectedDeck by remember { mutableStateOf<DeckEntity?>(null) }
     var parsed by remember { mutableStateOf<ImportParseResult?>(null) }
@@ -41,11 +42,19 @@ fun VocabDeckApp() {
         Surface {
             when (route) {
                 "splash" -> SplashScreen()
+
                 "library" -> DeckLibraryScreen(
-                    dao,
-                    onSelectDeck = { selectedDeck = it; route = "words" },
-                    onImport = { importError = null; route = "pick" }
+                    dao = dao,
+                    onSelectDeck = {
+                        selectedDeck = it
+                        route = "words"
+                    },
+                    onImport = {
+                        importError = null
+                        route = "pick"
+                    }
                 )
+
                 "pick" -> Column(Modifier.padding(20.dp)) {
                     Text("Choose a UTF-8 text file")
                     ImportFilePicker(
@@ -55,63 +64,76 @@ fun VocabDeckApp() {
                         },
                         onFailure = { importError = it }
                     )
-                    importError?.let { Text("Could not import file: $it") }
+                    importError?.let {
+                        Text("Could not import file: $it")
+                    }
                     TextButton(onClick = { route = "library" }) {
                         Text("Cancel")
                     }
                 }
+
                 "review" -> {
                     val result = parsed
-                    if (result == null) Text("No import data.")
-                    else ImportReviewScreen(result) { entries ->
-                        scope.launch {
-                            val deckName = "Imported deck"
-                            val id = dao.insertDeck(DeckEntity(name = deckName))
-                            entries.forEach { entry ->
-                                dao.insertWord(
-                                    WordEntity(
-                                        deckId = id,
-                                        word = entry.word,
-                                        definition = entry.definition,
-                                        example = entry.example,
-                                        language = "English"
-                                    )
+                    if (result == null) {
+                        Text("No import data.")
+                    } else {
+                        ImportReviewScreen(result) { deckName, entries ->
+                            scope.launch {
+                                val id = dao.insertDeck(
+                                    DeckEntity(name = deckName)
                                 )
+                                entries.forEach { entry ->
+                                    dao.insertWord(
+                                        WordEntity(
+                                            deckId = id,
+                                            word = entry.word,
+                                            definition = entry.definition,
+                                            example = entry.example,
+                                            language = "English"
+                                        )
+                                    )
+                                }
+                                selectedDeck = DeckEntity(id, deckName)
+                                route = "words"
                             }
-                            selectedDeck = DeckEntity(id, deckName)
-                            route = "words"
                         }
                     }
                 }
+
                 "words" -> selectedDeck?.let { deck ->
                     WordListScreen(
-                        deck,
-                        dao,
+                        deck = deck,
+                        dao = dao,
                         onBack = { route = "library" },
                         onStartFlashcards = {
                             scope.launch {
-                                studyWords = dao.observeWords(deck.id).first()
+                                studyWords =
+                                    dao.observeWords(deck.id).first()
                                 route = "flashcards"
                             }
                         },
                         onStartQuiz = {
                             scope.launch {
-                                studyWords = dao.observeWords(deck.id).first()
+                                studyWords =
+                                    dao.observeWords(deck.id).first()
                                 route = "quiz"
                             }
                         }
                     )
                 } ?: Text("Select a deck from the library.")
+
                 "flashcards" -> FlashcardScreen(
-                    studyWords,
+                    words = studyWords,
                     onSaveProgress = { updated ->
                         scope.launch { dao.updateWord(updated) }
                     },
                     onExit = { route = "words" }
                 )
+
                 "quiz" -> FillBlankQuizScreen(studyWords) {
                     route = "words"
                 }
+
                 else -> Text("Unknown screen")
             }
         }
