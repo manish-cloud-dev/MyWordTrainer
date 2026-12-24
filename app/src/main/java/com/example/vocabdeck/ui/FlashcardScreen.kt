@@ -29,11 +29,10 @@ fun FlashcardScreen(
     var revealed by remember(words) { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
+        Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         OutlinedButton(onClick = onExit) { Text("Stop review") }
-
         if (words.isEmpty()) {
             Text("No cards are available for this review.")
             return@Column
@@ -41,17 +40,15 @@ fun FlashcardScreen(
 
         val card = words[index.coerceAtMost(words.lastIndex)]
         Text("Card ${index + 1} of ${words.size}")
-
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { revealed = !revealed }
-                .padding(vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.fillMaxWidth().clickable { revealed = !revealed }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(card.word)
+            SpeakWordButton(card.word, card.language)
             if (revealed) {
                 Text("Definition: ${card.definition}")
+                SpeakWordButton(card.definition, card.language)
                 Text("Example: ${card.example}")
             } else {
                 Text("Tap the card to reveal the answer")
@@ -60,10 +57,9 @@ fun FlashcardScreen(
 
         if (revealed) {
             OutlinedButton(onClick = {
-                val now = System.currentTimeMillis()
                 onSaveProgress(
                     card.copy(
-                        dueAtMillis = now + 10 * 60 * 1000L,
+                        dueAtMillis = System.currentTimeMillis() + 10 * 60 * 1000L,
                         intervalDays = 0,
                         reviewCount = card.reviewCount + 1
                     )
@@ -88,11 +84,6 @@ fun FlashcardScreen(
             }) { Text("Good") }
         } else {
             Button(onClick = { revealed = true }) { Text("Show answer") }
-        }
-
-        if (index >= words.size) {
-            Text("Review session complete.")
-            Button(onClick = onExit) { Text("Return to deck") }
         }
     }
 }
