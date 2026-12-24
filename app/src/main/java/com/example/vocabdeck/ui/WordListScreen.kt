@@ -56,28 +56,35 @@ fun WordListScreen(
         }
         Button(onClick = {
             editing = null
-            word = ""; definition = ""; example = ""; language = "English"
+            word = ""
+            definition = ""
+            example = ""
+            language = "English"
             showEditor = true
         }) { Text("Add word") }
 
-        LazyColumn {
-            items(words, key = { it.id }) { item ->
-                Column(
-                    Modifier.fillMaxWidth().clickable {
-                        editing = item
-                        word = item.word
-                        definition = item.definition
-                        example = item.example
-                        language = item.language
-                        showEditor = true
-                    }.padding(vertical = 10.dp)
-                ) {
-                    Text(item.word)
-                    Text("Definition: ${item.definition}")
-                    Text("Example: ${item.example}")
-                    Text("Language: ${item.language}")
-                    TextButton(onClick = { scope.launch { dao.deleteWord(item) } }) {
-                        Text("Delete")
+        if (words.isEmpty()) {
+            Text("No words in this deck yet.", Modifier.padding(top = 12.dp))
+        } else {
+            LazyColumn {
+                items(words, key = { it.id }) { item ->
+                    Column(
+                        Modifier.fillMaxWidth().clickable {
+                            editing = item
+                            word = item.word
+                            definition = item.definition
+                            example = item.example
+                            language = item.language
+                            showEditor = true
+                        }.padding(vertical = 10.dp)
+                    ) {
+                        Text(item.word)
+                        Text("Definition: ${item.definition}")
+                        Text("Example: ${item.example}")
+                        Text("Language: ${item.language}")
+                        TextButton(onClick = {
+                            scope.launch { dao.deleteWord(item) }
+                        }) { Text("Delete") }
                     }
                 }
             }
@@ -91,8 +98,14 @@ fun WordListScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(word, { word = it }, label = { Text("Word") })
-                    OutlinedTextField(definition, { definition = it }, label = { Text("Definition") })
-                    OutlinedTextField(example, { example = it }, label = { Text("Example") })
+                    OutlinedTextField(
+                        definition, { definition = it },
+                        label = { Text("Definition") }
+                    )
+                    OutlinedTextField(
+                        example, { example = it },
+                        label = { Text("Example") }
+                    )
                     OutlinedButton(onClick = { languageMenu = true }) {
                         Text("Language: $language")
                     }
@@ -100,16 +113,22 @@ fun WordListScreen(
                         listOf("English", "Hindi", "Marathi").forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(option) },
-                                onClick = { language = option; languageMenu = false }
+                                onClick = {
+                                    language = option
+                                    languageMenu = false
+                                }
                             )
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val old = editing
-                    if (word.isNotBlank() && definition.isNotBlank() && example.isNotBlank()) {
+                TextButton(
+                    enabled = word.isNotBlank() &&
+                        definition.isNotBlank() &&
+                        example.isNotBlank(),
+                    onClick = {
+                        val old = editing
                         scope.launch {
                             if (old == null) {
                                 dao.insertWord(
@@ -122,20 +141,24 @@ fun WordListScreen(
                                     )
                                 )
                             } else {
-                                dao.updateWord(old.copy(
-                                    word = word.trim(),
-                                    definition = definition.trim(),
-                                    example = example.trim(),
-                                    language = language
-                                ))
+                                dao.updateWord(
+                                    old.copy(
+                                        word = word.trim(),
+                                        definition = definition.trim(),
+                                        example = example.trim(),
+                                        language = language
+                                    )
+                                )
                             }
                         }
                         showEditor = false
                     }
-                }) { Text("Save") }
+                ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showEditor = false }) { Text("Cancel") }
+                TextButton(onClick = { showEditor = false }) {
+                    Text("Cancel")
+                }
             }
         )
     }
