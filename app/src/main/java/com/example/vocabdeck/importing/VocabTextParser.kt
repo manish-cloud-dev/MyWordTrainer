@@ -20,8 +20,9 @@ data class ImportParseResult(
 
 object VocabTextParser {
     private val header = Regex("""^\s*(\d+)\.\s+(.+?)\s*$""")
-    private val definitionLabel = Regex("""^\s*Definition:\s*(.*)$""")
-    private val exampleLabel = Regex("""^\s*Example:\s*(.*)$""")
+    private val definitionLabel = Regex("""^\s*(?:Definition|परिभाषा):\s*(.*)$""")
+    private val exampleLabel = Regex("""^\s*(?:Example|उदाहरण):\s*(.*)$""")
+
 
     fun parse(text: String): ImportParseResult {
         val entries = mutableListOf<ParsedEntry>()
