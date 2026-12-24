@@ -42,7 +42,7 @@ fun SpeakWordButton(textToSpeak: String, language: String) {
             val locale = when (language) {
                 "Hindi" -> Locale.forLanguageTag("hi-IN")
                 "Marathi" -> Locale.forLanguageTag("mr-IN")
-                else -> Locale.forLanguageTag("en-US")
+                else -> Locale.forLanguageTag("en-IN")
             }
             if (tts.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) {
                 message = "A $language voice is unavailable. You can continue without audio."
