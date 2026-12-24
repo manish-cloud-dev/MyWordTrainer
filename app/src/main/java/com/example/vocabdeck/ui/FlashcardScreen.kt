@@ -51,9 +51,12 @@ fun FlashcardScreen(
     var index by remember(words) { mutableIntStateOf(0) }
     var revealed by remember(words) { mutableStateOf(false) }
 
-    val availableLanguages = remember(words) {
+    val availableLanguages = listOf("English", "Hindi", "Marathi")
+
+    /*val availableLanguages = remember(words) {
         words.map { it.language }.distinct()
-    }
+    }*/
+    
     var selectedLanguage by remember(words) {
         mutableStateOf(availableLanguages.firstOrNull().orEmpty())
     }
