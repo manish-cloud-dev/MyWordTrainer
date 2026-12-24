@@ -17,6 +17,7 @@ import com.example.vocabdeck.importing.ImportFilePicker
 import com.example.vocabdeck.importing.ImportParseResult
 import com.example.vocabdeck.importing.ImportReviewScreen
 import com.example.vocabdeck.importing.VocabTextParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -25,15 +26,21 @@ fun VocabDeckApp() {
     val context = LocalContext.current
     val dao = remember { VocabDatabase.getInstance(context).vocabDao() }
     val scope = rememberCoroutineScope()
-    var route by remember { mutableStateOf("library") }
+    var route by remember { mutableStateOf("splash") }
     var selectedDeck by remember { mutableStateOf<DeckEntity?>(null) }
     var parsed by remember { mutableStateOf<ImportParseResult?>(null) }
     var studyWords by remember { mutableStateOf<List<WordEntity>>(emptyList()) }
     var importError by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(Unit) {
+        delay(900)
+        route = "library"
+    }
+
     MaterialTheme {
         Surface {
             when (route) {
+                "splash" -> SplashScreen()
                 "library" -> DeckLibraryScreen(
                     dao,
                     onSelectDeck = { selectedDeck = it; route = "words" },
@@ -42,11 +49,16 @@ fun VocabDeckApp() {
                 "pick" -> Column(Modifier.padding(20.dp)) {
                     Text("Choose a UTF-8 text file")
                     ImportFilePicker(
-                        onTextLoaded = { parsed = VocabTextParser.parse(it); route = "review" },
+                        onTextLoaded = {
+                            parsed = VocabTextParser.parse(it)
+                            route = "review"
+                        },
                         onFailure = { importError = it }
                     )
                     importError?.let { Text("Could not import file: $it") }
-                    TextButton(onClick = { route = "library" }) { Text("Cancel") }
+                    TextButton(onClick = { route = "library" }) {
+                        Text("Cancel")
+                    }
                 }
                 "review" -> {
                     val result = parsed
@@ -73,7 +85,8 @@ fun VocabDeckApp() {
                 }
                 "words" -> selectedDeck?.let { deck ->
                     WordListScreen(
-                        deck, dao,
+                        deck,
+                        dao,
                         onBack = { route = "library" },
                         onStartFlashcards = {
                             scope.launch {
@@ -91,10 +104,14 @@ fun VocabDeckApp() {
                 } ?: Text("Select a deck from the library.")
                 "flashcards" -> FlashcardScreen(
                     studyWords,
-                    onSaveProgress = { updated -> scope.launch { dao.updateWord(updated) } },
+                    onSaveProgress = { updated ->
+                        scope.launch { dao.updateWord(updated) }
+                    },
                     onExit = { route = "words" }
                 )
-                "quiz" -> FillBlankQuizScreen(studyWords) { route = "words" }
+                "quiz" -> FillBlankQuizScreen(studyWords) {
+                    route = "words"
+                }
                 else -> Text("Unknown screen")
             }
         }
