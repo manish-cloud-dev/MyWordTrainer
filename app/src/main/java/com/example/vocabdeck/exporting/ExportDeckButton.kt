@@ -17,7 +17,10 @@ import java.nio.charset.StandardCharsets
 fun ExportDeckButton(deck: DeckEntity, dao: VocabDao) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pendingText = ""
+    var pendingText by androidx.compose.runtime.remember {
+    androidx.compose.runtime.mutableStateOf("")
+}
+
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
