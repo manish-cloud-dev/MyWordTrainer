@@ -6,17 +6,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,16 +51,31 @@ fun FlashcardScreen(
     var index by remember(words) { mutableIntStateOf(0) }
     var revealed by remember(words) { mutableStateOf(false) }
 
+    val availableLanguages = remember(words) {
+        words.map { it.language }.distinct()
+    }
+    var selectedLanguage by remember(words) {
+        mutableStateOf(availableLanguages.firstOrNull().orEmpty())
+    }
+
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Word Study", color = ReviewIndigo, style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Word Study",
+                color = ReviewIndigo,
+                style = MaterialTheme.typography.titleLarge
+            )
             TextButtonStop(onExit)
         }
 
@@ -62,9 +85,17 @@ fun FlashcardScreen(
         }
 
         val card = words[index.coerceAtMost(words.lastIndex)]
+
+        ReaderLanguageDropdown(
+            languages = availableLanguages,
+            selectedLanguage = selectedLanguage,
+            onLanguageSelected = { selectedLanguage = it }
+        )
+
         Text("Card ${index + 1} / ${words.size}")
+
         LinearProgressIndicator(
-            progress = (index + 1).toFloat() / words.size,
+            progress = { (index + 1).toFloat() / words.size },
             modifier = Modifier.fillMaxWidth(),
             color = ReviewIndigo
         )
@@ -72,14 +103,16 @@ fun FlashcardScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .heightIn(min = 160.dp, max = 260.dp)
                 .clickable { revealed = !revealed },
             shape = RoundedCornerShape(20.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -89,15 +122,18 @@ fun FlashcardScreen(
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium
                     )
-                    SpeakWordButton(card.definition, card.language)
+                    SpeakWordButton(card.definition, selectedLanguage)
                     Text(
                         "Example: ${card.example}",
                         modifier = Modifier.padding(top = 12.dp),
                         textAlign = TextAlign.Center
                     )
                 } else {
-                    Text(card.word, style = MaterialTheme.typography.headlineMedium)
-                    SpeakWordButton(card.word, card.language)
+                    Text(
+                        card.word,
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    SpeakWordButton(card.word, selectedLanguage)
                     Text(
                         "Tap card to flip",
                         modifier = Modifier.padding(top = 12.dp),
@@ -114,11 +150,14 @@ fun FlashcardScreen(
             ) {
                 Button(
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = LearningRed),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LearningRed
+                    ),
                     onClick = {
                         onSaveProgress(
                             card.copy(
-                                dueAtMillis = System.currentTimeMillis() + 10 * 60 * 1000L,
+                                dueAtMillis = System.currentTimeMillis() +
+                                    10 * 60 * 1000L,
                                 intervalDays = 0,
                                 reviewCount = card.reviewCount + 1
                             )
@@ -126,14 +165,22 @@ fun FlashcardScreen(
                         index++
                         revealed = false
                     }
-                ) { Text("Still learning") }
+                ) {
+                    Text("Still learning")
+                }
 
                 Button(
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = GotItGreen),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GotItGreen
+                    ),
                     onClick = {
-                        val days = if (card.intervalDays < 1) 1
-                        else (card.intervalDays * 2).coerceAtMost(365)
+                        val days = if (card.intervalDays < 1) {
+                            1
+                        } else {
+                            (card.intervalDays * 2).coerceAtMost(365)
+                        }
+
                         onSaveProgress(
                             card.copy(
                                 dueAtMillis = System.currentTimeMillis() +
@@ -145,14 +192,64 @@ fun FlashcardScreen(
                         index++
                         revealed = false
                     }
-                ) { Text("Got it!") }
+                ) {
+                    Text("Got it!")
+                }
             }
         } else {
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ReviewIndigo),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ReviewIndigo
+                ),
                 onClick = { revealed = true }
-            ) { Text("Flip card") }
+            ) {
+                Text("Flip card")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderLanguageDropdown(
+    languages: List<String>,
+    selectedLanguage: String,
+    onLanguageSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        TextButton(
+            onClick = { expanded = true },
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth()
+        ) {
+            Text(
+                text = "Reader language: " +
+                    (selectedLanguage.ifBlank { "Choose language" })
+            )
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+        }
+
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            languages.forEach { language ->
+                DropdownMenuItem(
+                    text = { Text(language) },
+                    onClick = {
+                        onLanguageSelected(language)
+                        expanded = false
+                    }
+                )
+            }
         }
     }
 }
