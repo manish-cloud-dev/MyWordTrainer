@@ -6,15 +6,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 
 @Composable
-fun SpeakWordButton(word: String, language: String) {
+fun SpeakWordButton(textToSpeak: String, language: String) {
     val context = LocalContext.current
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     var ready by remember { mutableStateOf(false) }
@@ -23,12 +23,9 @@ fun SpeakWordButton(word: String, language: String) {
     DisposableEffect(context) {
         val tts = TextToSpeech(context) { status ->
             ready = status == TextToSpeech.SUCCESS
-            if (status != TextToSpeech.SUCCESS) {
-                message = "Text-to-speech could not be initialized on this device."
-            }
+            if (!ready) message = "Text-to-speech could not be initialized."
         }
         engine = tts
-
         onDispose {
             tts.stop()
             tts.shutdown()
@@ -47,12 +44,11 @@ fun SpeakWordButton(word: String, language: String) {
                 "Marathi" -> Locale.forLanguageTag("mr-IN")
                 else -> Locale.forLanguageTag("en-US")
             }
-            val availability = tts.isLanguageAvailable(locale)
-            if (availability < TextToSpeech.LANG_AVAILABLE) {
+            if (tts.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) {
                 message = "A $language voice is unavailable. You can continue without audio."
             } else {
                 tts.language = locale
-                tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, "vocab-word")
+                tts.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "vocab-text")
             }
         }
     }) {
