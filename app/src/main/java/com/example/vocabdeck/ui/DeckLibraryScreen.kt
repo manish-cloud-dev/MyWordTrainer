@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.vocabdeck.R
@@ -36,7 +38,9 @@ import com.example.vocabdeck.data.DeckEntity
 import com.example.vocabdeck.data.VocabDao
 import kotlinx.coroutines.launch
 
-private val LibraryIndigo = Color(0xFF202B7A)
+private val LibraryIndigo = Color(0xFF303F8F)
+private val LibraryBackground = Color(0xFFF7F7FC)
+private val LibraryMuted = Color(0xFF62677A)
 
 @Composable
 fun DeckLibraryScreen(
@@ -55,122 +59,155 @@ fun DeckLibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
+            .padding(top = 12.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_vocab_logo),
-                contentDescription = "Vocabulary app logo",
-                modifier = Modifier.size(36.dp)
-            )
-            Text(
-                "Word Study",
-                color = LibraryIndigo,
-                style = MaterialTheme.typography.titleLarge
-            )
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_vocab_logo),
+                    contentDescription = "Vocabulary app logo",
+                    modifier = Modifier.padding(8.dp).size(40.dp)
+                )
+            }
+            Column {
+                Text(
+                    "Word Study",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LibraryIndigo
+                )
+                Text(
+                    "Build your vocabulary, one session at a time.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LibraryMuted
+                )
+            }
         }
 
+        Spacer(Modifier.height(28.dp))
         Text(
-            "Select a study deck",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 12.dp)
+            "My decks",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            if (decks.isEmpty()) "Create a deck or import a list to get started."
+            else "Choose a deck to open and study.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = LibraryMuted,
+            modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
         )
 
-        Button(
-            onClick = onImport,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = LibraryIndigo)
-        ) {
-            Text("Import a vocabulary list")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = {
+                    name = ""
+                    showCreate = true
+                },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = LibraryIndigo)
+            ) {
+                Text("Create deck")
+            }
+            OutlinedButton(
+                onClick = onImport,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("Import list")
+            }
         }
 
-        OutlinedButton(
-            onClick = {
-                name = ""
-                showCreate = true
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 16.dp)
-        ) {
-            Text("Create a deck")
-        }
+        Spacer(Modifier.height(20.dp))
 
         if (decks.isEmpty()) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFF0EFF8)
-                )
+                modifier = Modifier.fillMaxSize().padding(bottom = 16.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = LibraryBackground)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_vocab_logo),
                         contentDescription = null,
-                        modifier = Modifier.size(76.dp)
+                        modifier = Modifier.size(88.dp)
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(20.dp))
                     Text(
-                        "Your library is empty",
-                        style = MaterialTheme.typography.titleMedium,
+                        "Start your first deck",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Create a deck or import a vocabulary list to get started.",
+                        "Keep new words together and review them whenever you have a few minutes.",
                         style = MaterialTheme.typography.bodyMedium,
+                        color = LibraryMuted,
                         textAlign = TextAlign.Center
                     )
+                    Spacer(Modifier.height(20.dp))
+                    Button(
+                        onClick = {
+                            name = ""
+                            showCreate = true
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = LibraryIndigo)
+                    ) {
+                        Text("Create your first deck")
+                    }
                 }
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(decks, key = { it.id }) { deck ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
-                        Column(Modifier.padding(12.dp)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(
+                                deck.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(12.dp))
                             Button(
                                 onClick = { onSelectDeck(deck) },
                                 modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LibraryIndigo
                                 )
                             ) {
-                                Text(deck.name)
+                                Text("Open deck")
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly
+                                horizontalArrangement = Arrangement.End
                             ) {
                                 TextButton(onClick = {
                                     editing = deck
                                     name = deck.name
-                                }) {
-                                    Text("Rename")
-                                }
+                                }) { Text("Rename") }
                                 TextButton(onClick = { deleting = deck }) {
                                     Text("Delete")
                                 }
@@ -189,9 +226,7 @@ fun DeckLibraryScreen(
                 showCreate = false
                 editing = null
             },
-            title = {
-                Text(if (target == null) "Create deck" else "Rename deck")
-            },
+            title = { Text(if (target == null) "Create deck" else "Rename deck") },
             text = {
                 OutlinedTextField(
                     value = name,
@@ -215,17 +250,13 @@ fun DeckLibraryScreen(
                         showCreate = false
                         editing = null
                     }
-                ) {
-                    Text("Save")
-                }
+                ) { Text("Save") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showCreate = false
                     editing = null
-                }) {
-                    Text("Cancel")
-                }
+                }) { Text("Cancel") }
             }
         )
     }
@@ -234,21 +265,15 @@ fun DeckLibraryScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Delete ${deck.name}?") },
-            text = {
-                Text("Its words and review progress will also be deleted.")
-            },
+            text = { Text("Its words and review progress will also be deleted.") },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch { dao.deleteDeck(deck) }
                     deleting = null
-                }) {
-                    Text("Delete")
-                }
+                }) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) {
-                    Text("Cancel")
-                }
+                TextButton(onClick = { deleting = null }) { Text("Cancel") }
             }
         )
     }
