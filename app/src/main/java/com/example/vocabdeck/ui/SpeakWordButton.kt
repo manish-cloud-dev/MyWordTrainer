@@ -1,6 +1,7 @@
 package com.example.vocabdeck.ui
 
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
+
+private const val GOOGLE_TTS_ENGINE = "com.google.android.tts"
 
 @Composable
 fun SpeakWordButton(textToSpeak: String, language: String) {
@@ -27,15 +30,27 @@ fun SpeakWordButton(textToSpeak: String, language: String) {
     }
 
     DisposableEffect(context) {
-        val tts = TextToSpeech(context) { status ->
-            ready = status == TextToSpeech.SUCCESS
-            if (!ready) {
-                message = "Text-to-speech could not be initialized."
-            }
-        }
+        var disposed = false
+
+        val tts = TextToSpeech(
+            context,
+            { status ->
+                if (!disposed) {
+                    ready = status == TextToSpeech.SUCCESS
+                    if (!ready) {
+                        message =
+                            "Google Speech Services could not be initialized. " +
+                            "Check that it is installed and enabled."
+                    }
+                }
+            },
+            GOOGLE_TTS_ENGINE
+        )
+
         engine = tts
 
         onDispose {
+            disposed = true
             tts.stop()
             tts.shutdown()
             engine = null
@@ -43,46 +58,62 @@ fun SpeakWordButton(textToSpeak: String, language: String) {
         }
     }
 
-    TextButton(onClick = {
-        val tts = engine
-        if (!ready || tts == null) {
-            message = "Text-to-speech is not ready. You can continue without audio."
-        } else {
-            val availability = tts.isLanguageAvailable(locale)
-            if (availability < TextToSpeech.LANG_COUNTRY_AVAILABLE) {
-                message =
-                    "The requested $voiceLabel voice is unavailable. " +
-                    "Install a compatible voice in your device's text-to-speech settings."
-            } else {
-                val result = tts.setLanguage(locale)
-                if (result < TextToSpeech.LANG_AVAILABLE) {
-                    message =
-                        "The requested $voiceLabel voice is unavailable. " +
-                        "Install a compatible voice in your device's text-to-speech settings."
-                } else {
-                    tts.speak(
-                        textToSpeak,
-                        TextToSpeech.QUEUE_FLUSH,
-                        null,
-                        "vocab-text"
-                    )
-                }
+    TextButton(
+        onClick = {
+            val tts = engine
+
+            if (!ready || tts == null) {
+                message = "Google Speech Services is not ready."
+                return@TextButton
             }
+
+            val offlineVoice = findOfflineVoice(tts, locale)
+
+            if (offlineVoice == null) {
+                message =
+                    "No offline $voiceLabel voice is installed in Google Speech Services. " +
+                    "Download that language's voice in your device's text-to-speech settings."
+                return@TextButton
+            }
+
+            tts.voice = offlineVoice
+            tts.speak(
+                textToSpeak,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "vocab-text"
+            )
         }
-    }) {
+    ) {
         Text("Speak · $voiceLabel")
     }
 
     message?.let { explanation ->
         AlertDialog(
             onDismissRequest = { message = null },
-            title = { Text("Audio unavailable") },
+            title = { Text("Offline voice unavailable") },
             text = { Text(explanation) },
             confirmButton = {
                 TextButton(onClick = { message = null }) {
-                    Text("Continue")
+                    Text("OK")
                 }
             }
         )
     }
+}
+
+private fun findOfflineVoice(
+    tts: TextToSpeech,
+    requestedLocale: Locale
+): Voice? {
+    val voices = tts.voices ?: return null
+
+    val offlineMatches = voices.filter { voice ->
+        voice.locale.language == requestedLocale.language &&
+            !voice.isNetworkConnectionRequired
+    }
+
+    return offlineMatches.firstOrNull { voice ->
+        voice.locale.country == requestedLocale.country
+    } ?: offlineMatches.firstOrNull()
 }
