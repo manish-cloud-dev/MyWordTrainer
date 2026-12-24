@@ -2,13 +2,17 @@ package com.example.vocabdeck.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -16,31 +20,27 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.vocabdeck.data.WordEntity
 
 private val ReviewIndigo = Color(0xFF202B7A)
-private val LearningRed = Color(0xFFC62828)
-private val GotItGreen = Color(0xFF2E7D32)
+private val LearningRed = Color(0xFFB3261E)
+private val GotItGreen = Color(0xFF246B45)
+private val ReviewMuted = Color(0xFF62677A)
 
 @Composable
 fun FlashcardScreen(
@@ -48,199 +48,170 @@ fun FlashcardScreen(
     onSaveProgress: (WordEntity) -> Unit,
     onExit: () -> Unit
 ) {
+    val voiceOptions = listOf("English", "Hindi", "Marathi")
     var index by remember(words) { mutableIntStateOf(0) }
     var revealed by remember(words) { mutableStateOf(false) }
-    val availableLanguages = listOf("English", "Hindi", "Marathi")
-    var selectedLanguage by remember(words) {
-        mutableStateOf(availableLanguages.firstOrNull().orEmpty())
+    var selectedVoice by remember(words) {
+        mutableStateOf(words.firstOrNull()?.language?.takeIf { it in voiceOptions } ?: "English")
     }
+    var voiceMenuExpanded by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().navigationBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "Word Study",
-                color = ReviewIndigo,
-                style = MaterialTheme.typography.titleLarge
-            )
-            TextButtonStop(onExit)
+            Column {
+                Text("Flashcards", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, color = ReviewIndigo)
+                Text("Study at your own pace", color = ReviewMuted)
+            }
+            OutlinedButton(onClick = onExit) { Text("Stop") }
         }
 
         if (words.isEmpty()) {
-            Text("No cards are available for this review.")
+            SessionMessage("No cards available",
+                "There are no words to review in this session.", onExit)
+            return@Column
+        }
+        if (index >= words.size) {
+            SessionMessage("Session complete",
+                "You reviewed all ${words.size} cards.", onExit)
             return@Column
         }
 
-        val card = words[index.coerceAtMost(words.lastIndex)]
-
-        ReaderLanguageDropdown(
-            languages = availableLanguages,
-            selectedLanguage = selectedLanguage,
-            onLanguageSelected = { selectedLanguage = it }
-        )
-
-        Text("Card ${index + 1} / ${words.size}")
-
+        val card = words[index]
+        Text("Card ${index + 1} of ${words.size}",
+            style = MaterialTheme.typography.labelLarge, color = ReviewMuted)
         LinearProgressIndicator(
             progress = { (index + 1).toFloat() / words.size },
             modifier = Modifier.fillMaxWidth(),
-            color = ReviewIndigo
+            color = ReviewIndigo,
+            trackColor = Color(0xFFE5E6EF)
         )
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Read aloud in:", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.width(8.dp))
+            Box {
+                TextButton(onClick = { voiceMenuExpanded = true }) {
+                    Text("$selectedVoice ▾")
+                }
+                DropdownMenu(
+                    expanded = voiceMenuExpanded,
+                    onDismissRequest = { voiceMenuExpanded = false }
+                ) {
+                    voiceOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                selectedVoice = option
+                                voiceMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 160.dp, max = 260.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 250.dp)
                 .clickable { revealed = !revealed },
-            shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+            shape = RoundedCornerShape(24.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                Text(if (revealed) "DEFINITION" else "WORD",
+                    style = MaterialTheme.typography.labelMedium, color = ReviewMuted)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (revealed) card.definition else card.word,
+                    style = if (revealed) MaterialTheme.typography.titleLarge
+                    else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Language: ${card.language}",
+                    style = MaterialTheme.typography.bodySmall, color = ReviewMuted)
+
                 if (revealed) {
-                    Text(
-                        "Definition: ${card.definition}",
+                    SpeakWordButton(card.definition, selectedVoice)
+                    Text("Example: ${card.example}",
+                        modifier = Modifier.padding(top = 12.dp),
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    SpeakWordButton(card.definition, selectedLanguage)
-                    Text(
-                        "Example: ${card.example}",
-                        modifier = Modifier.padding(top = 12.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    Text(card.word, style = MaterialTheme.typography.headlineMedium)
-                    SpeakWordButton(card.word, selectedLanguage)
-                    Text(
-                        "Tap card to flip",
-                        modifier = Modifier.padding(top = 12.dp),
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    SpeakWordButton(card.word, selectedVoice)
+                    Text("Tap the card to reveal the definition",
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall, color = ReviewMuted)
                 }
             }
         }
 
         if (revealed) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = LearningRed),
                     onClick = {
-                        onSaveProgress(
-                            card.copy(
-                                dueAtMillis = System.currentTimeMillis() + 10 * 60 * 1000L,
-                                intervalDays = 0,
-                                reviewCount = card.reviewCount + 1
-                            )
-                        )
+                        onSaveProgress(card.copy(
+                            dueAtMillis = System.currentTimeMillis() + 10 * 60 * 1000L,
+                            intervalDays = 0, reviewCount = card.reviewCount + 1
+                        ))
                         index++
                         revealed = false
                     }
-                ) {
-                    Text("Still learning")
-                }
+                ) { Text("Still learning") }
 
                 Button(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = GotItGreen),
                     onClick = {
                         val days = if (card.intervalDays < 1) 1
-                        else (card.intervalDays * 2).coerceAtMost(365)
-
-                        onSaveProgress(
-                            card.copy(
-                                dueAtMillis = System.currentTimeMillis() +
-                                    days * 24 * 60 * 60 * 1000L,
-                                intervalDays = days,
-                                reviewCount = card.reviewCount + 1
-                            )
-                        )
+                            else (card.intervalDays * 2).coerceAtMost(365)
+                        onSaveProgress(card.copy(
+                            dueAtMillis = System.currentTimeMillis() +
+                                days * 24 * 60 * 60 * 1000L,
+                            intervalDays = days, reviewCount = card.reviewCount + 1
+                        ))
                         index++
                         revealed = false
                     }
-                ) {
-                    Text("Got it!")
-                }
+                ) { Text("Got it!") }
             }
         } else {
             Button(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = ReviewIndigo),
                 onClick = { revealed = true }
-            ) {
-                Text("Flip card")
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReaderLanguageDropdown(
-    languages: List<String>,
-    selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        TextButton(
-            onClick = { expanded = true },
-            modifier = Modifier
-                .menuAnchor()
-                .fillMaxWidth()
-        ) {
-            Text("Reader language: ${selectedLanguage.ifBlank { "Choose language" }}")
-            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-        }
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            languages.forEach { language ->
-                DropdownMenuItem(
-                    text = { Text(language) },
-                    onClick = {
-                        onLanguageSelected(language)
-                        expanded = false
-                    }
-                )
-            }
+            ) { Text("Reveal answer") }
         }
     }
 }
 
 @Composable
-private fun TextButtonStop(onExit: () -> Unit) {
-    OutlinedButton(
-        onClick = onExit,
-        modifier = Modifier.padding(top = 8.dp)
+private fun SessionMessage(title: String, message: String, onExit: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Stop review")
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        Text(message, textAlign = TextAlign.Center, color = ReviewMuted)
+        Button(onClick = onExit) { Text("Exit session") }
     }
 }
